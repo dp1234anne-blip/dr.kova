@@ -691,6 +691,20 @@
       });
     }
 
+    async function renderPdfPageToImage(pdf, pageNumber = 1, maxSide = 1280, quality = 0.82) {
+      const page = await pdf.getPage(pageNumber);
+      const unscaled = page.getViewport({ scale: 1 });
+      const largest = Math.max(unscaled.width, unscaled.height, 1);
+      const scale = Math.min(2, maxSide / largest);
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      return canvas.toDataURL('image/jpeg', quality);
+    }
+
     async function handleImageFile(file, sourceLabel) {
       try {
         const dataUrl = await compressImageToDataUrl(file);
@@ -741,16 +755,21 @@
             extracted += `\n--- Page ${i} ---\n${pageText}`;
           }
 
-          attachedImage = null;
           if (extracted.trim().length > 20) {
+            attachedImage = null;
             attachmentContext = `PDF "${file.name}" (${pdf.numPages} pages):\n${extracted.slice(0, 12000)}`;
             attachLabel.textContent = `PDF: ${file.name}`;
             attachBanner.style.display = 'flex';
           } else {
-            addMessage(
-              'This PDF has no selectable text (it may be a scanned image). Please attach a photo or screenshot of the report page, or paste the text directly.',
-              'error'
-            );
+            const pageImageUrl = await renderPdfPageToImage(pdf, 1);
+            attachedImage = {
+              name: `${file.name} (Page 1)`,
+              mimeType: 'image/jpeg',
+              dataUrl: pageImageUrl,
+            };
+            attachmentContext = `Scanned PDF "${file.name}" (${pdf.numPages} pages, rendered Page 1 as image)`;
+            attachLabel.textContent = `Scanned PDF (Page 1): ${file.name}`;
+            attachBanner.style.display = 'flex';
           }
         } catch {
           addMessage(
