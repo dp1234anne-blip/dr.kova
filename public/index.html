@@ -3,44 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1d4ed8" />
   <title>Kova Doctor</title>
   <style>
-    :root {
-      --bg-page: #f8fafc;
-      --surface: #ffffff;
-      --blue-dark: #1e3a8a;
-      --blue-main: #1d4ed8;
-      --blue-soft: #eff6ff;
-      --blue-border: #bfdbfe;
-      --red-main: #dc2626;
-      --red-soft: #fef2f2;
-      --red-border: #fecaca;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-    }
-
     * {
       box-sizing: border-box;
     }
 
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      height: 100%;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg-page);
-      color: var(--text-main);
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+
+    .app {
       display: flex;
       flex-direction: column;
       height: 100vh;
+      background-color: #ffffff;
+      position: relative;
     }
 
     header {
-      background: var(--surface);
-      border-bottom: 3px solid var(--red-main);
-      padding: 14px 18px;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border-bottom: 4px solid #dc2626;
+      padding: 13px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     .brand {
@@ -49,25 +44,36 @@
       gap: 10px;
       font-weight: 800;
       font-size: 18px;
-      color: var(--blue-dark);
+      color: #ffffff;
     }
 
     .brand-dot {
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      background: var(--red-main);
-      box-shadow: 0 0 0 3px var(--red-soft);
+      background-color: #dc2626;
+      border: 2px solid #ffffff;
     }
 
-    .badge {
-      background: var(--blue-soft);
-      color: var(--blue-main);
-      border: 1px solid var(--blue-border);
-      padding: 4px 10px;
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nb-top-btn {
+      background-color: #ffffff;
+      color: #1d4ed8;
+      border: 2px solid #dc2626;
       border-radius: 999px;
+      padding: 5px 12px;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .nb-top-btn:hover {
+      background-color: #eff6ff;
     }
 
     #chat {
@@ -77,106 +83,377 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      background: var(--bg-page);
+      background-color: #f8fafc;
     }
 
     .msg {
-      max-width: 85%;
-      padding: 12px 15px;
-      border-radius: 12px;
-      line-height: 1.5;
+      max-width: 88%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      line-height: 1.58;
       font-size: 15px;
-      white-space: pre-wrap;
       word-wrap: break-word;
+    }
+
+    .msg p {
+      margin: 0 0 8px 0;
+    }
+
+    .msg p:last-child {
+      margin-bottom: 0;
+    }
+
+    .msg h3, .msg h4 {
+      margin: 10px 0 6px 0;
+      color: #1e3a8a;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .msg ul, .msg ol {
+      margin: 4px 0 8px 0;
+      padding-left: 20px;
+    }
+
+    .msg li {
+      margin-bottom: 5px;
     }
 
     .user {
       align-self: flex-end;
-      background: var(--blue-main);
+      background-color: #1d4ed8;
       color: #ffffff;
       border-bottom-right-radius: 4px;
     }
 
     .bot {
       align-self: flex-start;
-      background: var(--surface);
-      color: var(--text-main);
-      border: 1px solid var(--blue-border);
-      border-left: 4px solid var(--blue-main);
+      background-color: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #bfdbfe;
+      border-left: 5px solid #1d4ed8;
       border-bottom-left-radius: 4px;
     }
 
     .error {
       align-self: flex-start;
-      background: var(--red-soft);
-      color: var(--red-main);
-      border: 1px solid var(--red-border);
-      border-left: 4px solid var(--red-main);
+      background-color: #fef2f2;
+      color: #b91c1c;
+      border: 1.5px solid #fca5a5;
+      border-left: 5px solid #dc2626;
       font-weight: 600;
+    }
+
+    .save-note-link {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 4px 9px;
+      cursor: pointer;
+    }
+
+    .save-note-link:hover {
+      background: #dbeafe;
+    }
+
+    #attach-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background-color: #eff6ff;
+      border-top: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    #attach-banner button {
+      background: #dc2626;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #plus-menu {
+      display: none;
+      position: absolute;
+      bottom: 74px;
+      left: 58px;
+      background-color: #ffffff;
+      border: 2px solid #1d4ed8;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
+      padding: 8px;
+      z-index: 20;
+      min-width: 195px;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    #plus-menu.open {
+      display: flex;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      color: #0f172a;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .menu-item:hover {
+      background-color: #eff6ff;
+      color: #1d4ed8;
     }
 
     form {
       display: flex;
-      gap: 10px;
-      padding: 12px 16px 16px;
-      background: var(--surface);
-      border-top: 1px solid #e2e8f0;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px 14px;
+      background-color: #ffffff;
+      border-top: 2px solid #1d4ed8;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 2px solid #1d4ed8;
+      background-color: #ffffff;
+      color: #1d4ed8;
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover, .icon-btn.active {
+      background-color: #1d4ed8;
+      color: #ffffff;
     }
 
     input[type="text"] {
       flex: 1;
-      padding: 12px 14px;
+      min-width: 0;
+      padding: 11px 14px;
       border-radius: 10px;
-      border: 1.5px solid var(--blue-border);
-      background: #ffffff;
-      color: var(--text-main);
+      border: 2px solid #1d4ed8;
+      background-color: #ffffff;
+      color: #0f172a;
       font-size: 15px;
       outline: none;
     }
 
     input[type="text"]:focus {
-      border-color: var(--blue-main);
-      box-shadow: 0 0 0 3px var(--blue-soft);
+      border-color: #dc2626;
     }
 
     button.send-btn {
-      padding: 12px 20px;
+      padding: 11px 18px;
       border-radius: 10px;
       border: none;
-      background: var(--red-main);
+      background-color: #dc2626;
       color: #ffffff;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 15px;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     button.send-btn:hover {
-      background: #b91c1c;
+      background-color: #b91c1c;
     }
 
     button:disabled {
       opacity: 0.6;
       cursor: not-allowed;
     }
+
+    /* Notebook Drawer / Modal */
+    #notebook-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 40;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #notebook-modal.open {
+      display: flex;
+    }
+
+    .notebook-card {
+      background: #ffffff;
+      border: 2px solid #1d4ed8;
+      border-top: 6px solid #dc2626;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .nb-header {
+      padding: 12px 16px;
+      background: #eff6ff;
+      border-bottom: 1px solid #bfdbfe;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+
+    .nb-close {
+      background: #dc2626;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nb-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .nb-body textarea {
+      width: 100%;
+      min-height: 90px;
+      border: 1.5px solid #1d4ed8;
+      border-radius: 10px;
+      padding: 10px;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .nb-save-btn {
+      align-self: flex-end;
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .note-item {
+      background: #f8fafc;
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid #dc2626;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .note-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 11px;
+      color: #475569;
+      font-weight: 700;
+    }
+
+    .note-del {
+      background: none;
+      border: none;
+      color: #dc2626;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 12px;
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span class="brand-dot"></span>
-      <span>Kova Doctor</span>
-    </div>
-    <span class="badge">Triage AI</span>
-  </header>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Kova Doctor 🩺</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="nb-top-btn" id="open-notebook-btn">📓 Notebook</button>
+      </div>
+    </header>
 
-  <div id="chat">
-    <div class="msg bot">Hello! Describe your symptoms and how long they have lasted, and I will help guide you.</div>
+    <div id="chat">
+      <div class="msg bot">
+        <p>Hello! 👋 I am <strong>Kova Doctor</strong>. Ask me any medical question from basic concepts to advanced care, share your symptoms, or text me in <strong>any language in the world</strong>—I will reply in your exact language! 🌍🩺</p>
+      </div>
+    </div>
+
+    <div id="attach-banner">
+      <span id="attach-label">Attached</span>
+      <button type="button" id="clear-attach-btn">Remove</button>
+    </div>
+
+    <div id="plus-menu">
+      <button type="button" class="menu-item" id="menu-camera-btn">📷 Camera</button>
+      <button type="button" class="menu-item" id="menu-file-btn">📁 Upload File</button>
+      <button type="button" class="menu-item" id="menu-notebook-btn">📓 Notebook</button>
+    </div>
+
+    <input type="file" id="camera-input" accept="image/*" capture="environment" hidden />
+    <input type="file" id="file-input" accept=".txt,.csv,.json,.md,.log,.pdf,image/*" hidden />
+
+    <form id="chat-form">
+      <button type="button" class="icon-btn" id="mic-btn" title="Voice input" aria-label="Voice input">🎤</button>
+      <button type="button" class="icon-btn" id="plus-btn" title="More options" aria-label="More options">+</button>
+      <input id="prompt-input" type="text" placeholder="Ask anything in any language..." autocomplete="off" />
+      <button class="send-btn" id="send-btn" type="submit">Send</button>
+    </form>
   </div>
 
-  <form id="chat-form">
-    <input id="prompt-input" type="text" placeholder="Describe your symptoms or health question..." autocomplete="off" />
-    <button class="send-btn" id="send-btn" type="submit">Send</button>
-  </form>
+  <div id="notebook-modal">
+    <div class="notebook-card">
+      <div class="nb-header">
+        <span>📓 Medical Notebook (Saved Locally)</span>
+        <button type="button" class="nb-close" id="close-notebook-btn">Close</button>
+      </div>
+      <div class="nb-body">
+        <textarea id="new-note-text" placeholder="Write or paste a health note, symptom log, or medication reminder..."></textarea>
+        <button type="button" class="nb-save-btn" id="save-new-note-btn">Save Note</button>
+        <div id="notes-list"></div>
+      </div>
+    </div>
+  </div>
 
   <script>
     const chatEl = document.getElementById('chat');
@@ -184,12 +461,309 @@
     const inputEl = document.getElementById('prompt-input');
     const sendBtn = document.getElementById('send-btn');
 
-    const history = [];
+    const micBtn = document.getElementById('mic-btn');
+    const plusBtn = document.getElementById('plus-btn');
+    const plusMenu = document.getElementById('plus-menu');
+    const menuCameraBtn = document.getElementById('menu-camera-btn');
+    const menuFileBtn = document.getElementById('menu-file-btn');
+    const menuNotebookBtn = document.getElementById('menu-notebook-btn');
 
-    function addMessage(text, type = 'bot') {
+    const cameraInput = document.getElementById('camera-input');
+    const fileInput = document.getElementById('file-input');
+    const attachBanner = document.getElementById('attach-banner');
+    const attachLabel = document.getElementById('attach-label');
+    const clearAttachBtn = document.getElementById('clear-attach-btn');
+
+    const openNotebookBtn = document.getElementById('open-notebook-btn');
+    const notebookModal = document.getElementById('notebook-modal');
+    const closeNotebookBtn = document.getElementById('close-notebook-btn');
+    const newNoteText = document.getElementById('new-note-text');
+    const saveNewNoteBtn = document.getElementById('save-new-note-btn');
+    const notesListEl = document.getElementById('notes-list');
+
+    const history = [];
+    let attachmentContext = '';
+
+    const NOTES_STORAGE_KEY = 'kova_doctor_notebook_v1';
+
+    function loadNotes() {
+      try {
+        const raw = localStorage.getItem(NOTES_STORAGE_KEY);
+        const parsed = JSON.parse(raw || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveNotesArray(notes) {
+      localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+    }
+
+    function renderNotes() {
+      const notes = loadNotes();
+      if (!notes.length) {
+        notesListEl.innerHTML = '<p style="color:#475569;font-size:13px;">No saved notes yet.</p>';
+        return;
+      }
+      notesListEl.innerHTML = notes
+        .map(
+          (n) => `
+          <div class="note-item">
+            <div class="note-item-top">
+              <span>${escapeHtml(n.date || '')}</span>
+              <button type="button" class="note-del" data-id="${escapeHtml(n.id)}">Delete</button>
+            </div>
+            <div>${escapeHtml(n.text)}</div>
+          </div>`
+        )
+        .join('');
+
+      notesListEl.querySelectorAll('.note-del').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-id');
+          const updated = loadNotes().filter((item) => item.id !== id);
+          saveNotesArray(updated);
+          renderNotes();
+        });
+      });
+    }
+
+    function addSavedNote(text) {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      const notes = loadNotes();
+      notes.unshift({
+        id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6),
+        text: clean,
+        date: new Date().toLocaleString(),
+      });
+      saveNotesArray(notes);
+      renderNotes();
+    }
+
+    openNotebookBtn.addEventListener('click', () => {
+      renderNotes();
+      notebookModal.classList.add('open');
+    });
+
+    closeNotebookBtn.addEventListener('click', () => {
+      notebookModal.classList.remove('open');
+    });
+
+    saveNewNoteBtn.addEventListener('click', () => {
+      const val = newNoteText.value.trim();
+      if (!val) return;
+      addSavedNote(val);
+      newNoteText.value = '';
+    });
+
+    // Mic button right before the + button
+    micBtn.addEventListener('click', () => {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        addMessage('Voice input is not supported in this browser.', 'error');
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.interimResults = false;
+      micBtn.classList.add('active');
+
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript || '';
+        if (transcript) {
+          inputEl.value = inputEl.value ? `${inputEl.value} ${transcript}` : transcript;
+        }
+        inputEl.focus();
+      };
+
+      recognition.onerror = () => {
+        micBtn.classList.remove('active');
+      };
+
+      recognition.onend = () => {
+        micBtn.classList.remove('active');
+      };
+
+      recognition.start();
+    });
+
+    // + button menu toggle
+    plusBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      plusMenu.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!plusMenu.contains(e.target) && e.target !== plusBtn) {
+        plusMenu.classList.remove('open');
+      }
+    });
+
+    menuCameraBtn.addEventListener('click', () => {
+      plusMenu.classList.remove('open');
+      cameraInput.click();
+    });
+
+    menuFileBtn.addEventListener('click', () => {
+      plusMenu.classList.remove('open');
+      fileInput.click();
+    });
+
+    menuNotebookBtn.addEventListener('click', () => {
+      plusMenu.classList.remove('open');
+      renderNotes();
+      notebookModal.classList.add('open');
+    });
+
+    function setAttachment(labelText, contextPayload) {
+      attachmentContext = contextPayload;
+      attachLabel.textContent = labelText;
+      attachBanner.style.display = 'flex';
+    }
+
+    clearAttachBtn.addEventListener('click', () => {
+      attachmentContext = '';
+      cameraInput.value = '';
+      fileInput.value = '';
+      attachBanner.style.display = 'none';
+    });
+
+    cameraInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      setAttachment(
+        `📷 Camera photo attached: ${file.name}`,
+        `User captured a photo from camera: "${file.name}" (${file.type || 'image'}, ${Math.round(file.size / 1024)} KB). Explain how visual medical assessment works for this type of image and ask helpful clarifying questions.`
+      );
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const isTextLike = /\.(txt|csv|json|md|log)$/i.test(file.name) || (file.type && file.type.startsWith('text/'));
+      if (isTextLike && file.size < 200000) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const snippet = String(reader.result || '').slice(0, 6000);
+          setAttachment(
+            `📁 File attached: ${file.name}`,
+            `Attached file "${file.name}" content:\n${snippet}`
+          );
+        };
+        reader.readAsText(file);
+      } else {
+        setAttachment(
+          `📁 File attached: ${file.name}`,
+          `User attached file: "${file.name}" (${file.type || 'file'}, ${Math.round(file.size / 1024)} KB).`
+        );
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatMarkdown(raw) {
+      const lines = escapeHtml(raw).split('\n');
+      let html = '';
+      let inUl = false;
+      let inOl = false;
+
+      function closeLists() {
+        if (inUl) {
+          html += '</ul>';
+          inUl = false;
+        }
+        if (inOl) {
+          html += '</ol>';
+          inOl = false;
+        }
+      }
+
+      function formatInline(text) {
+        return text
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*(.+?)\*/g, '<em>$1</em>');
+      }
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+
+        if (!line || line === '---') {
+          closeLists();
+          continue;
+        }
+
+        if (/^###\s+/.test(line)) {
+          closeLists();
+          html += `<h4>${formatInline(line.replace(/^###\s+/, ''))}</h4>`;
+          continue;
+        }
+
+        if (/^##\s+/.test(line)) {
+          closeLists();
+          html += `<h3>${formatInline(line.replace(/^##\s+/, ''))}</h3>`;
+          continue;
+        }
+
+        if (/^[-*]\s+/.test(line)) {
+          if (inOl) {
+            html += '</ol>';
+            inOl = false;
+          }
+          if (!inUl) {
+            html += '<ul>';
+            inUl = true;
+          }
+          html += `<li>${formatInline(line.replace(/^[-*]\s+/, ''))}</li>`;
+          continue;
+        }
+
+        if (/^\d+\.\s+/.test(line)) {
+          if (inUl) {
+            html += '</ul>';
+            inUl = false;
+          }
+          if (!inOl) {
+            html += '<ol>';
+            inOl = true;
+          }
+          html += `<li>${formatInline(line.replace(/^\d+\.\s+/, ''))}</li>`;
+          continue;
+        }
+
+        closeLists();
+        html += `<p>${formatInline(line)}</p>`;
+      }
+
+      closeLists();
+      return html || `<p>${escapeHtml(raw)}</p>`;
+    }
+
+    function addMessage(text, type = 'bot', allowSave = false) {
       const div = document.createElement('div');
       div.className = `msg ${type}`;
-      div.textContent = text;
+      if (type === 'user') {
+        div.textContent = text;
+      } else {
+        div.innerHTML = formatMarkdown(text);
+        if (allowSave) {
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'save-note-link';
+          saveBtn.textContent = '📓 Save to Notebook';
+          saveBtn.addEventListener('click', () => {
+            addSavedNote(text);
+            saveBtn.textContent = '✅ Saved to Notebook';
+          });
+          div.appendChild(saveBtn);
+        }
+      }
       chatEl.appendChild(div);
       chatEl.scrollTop = chatEl.scrollHeight;
       return div;
@@ -198,13 +772,22 @@
     formEl.addEventListener('submit', async (e) => {
       e.preventDefault();
       const text = inputEl.value.trim();
-      if (!text) return;
+      if (!text && !attachmentContext) return;
 
-      addMessage(text, 'user');
+      const shownUserText = attachmentContext
+        ? `${text || 'Attached item'} (${attachLabel.textContent})`
+        : text;
+      addMessage(shownUserText, 'user');
+
+      const currentAttachment = attachmentContext;
       inputEl.value = '';
-      sendBtn.disabled = true;
+      attachmentContext = '';
+      cameraInput.value = '';
+      fileInput.value = '';
+      attachBanner.style.display = 'none';
 
-      const thinkingEl = addMessage('Checking...', 'bot');
+      sendBtn.disabled = true;
+      const thinkingEl = addMessage('🩺 Reviewing...', 'bot');
 
       try {
         const res = await fetch('/api/chat', {
@@ -212,7 +795,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: text,
-            history: history.slice(-10),
+            history: history.slice(-12),
+            attachmentContext: currentAttachment,
           }),
         });
 
@@ -229,9 +813,19 @@
         }
 
         const reply = data.reply || data.text || 'No response received.';
-        thinkingEl.textContent = reply;
+        thinkingEl.innerHTML = formatMarkdown(reply);
 
-        history.push({ role: 'user', text });
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'save-note-link';
+        saveBtn.textContent = '📓 Save to Notebook';
+        saveBtn.addEventListener('click', () => {
+          addSavedNote(reply);
+          saveBtn.textContent = '✅ Saved to Notebook';
+        });
+        thinkingEl.appendChild(saveBtn);
+
+        history.push({ role: 'user', text: shownUserText });
         history.push({ role: 'assistant', text: reply });
       } catch (err) {
         thinkingEl.className = 'msg error';
