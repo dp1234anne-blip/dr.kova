@@ -7,15 +7,20 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json({ limit: '25mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+const MODELS = [
+  'llama-3.3-70b-versatile',
+  'llama-3.1-8b-instant',
+  'openai/gpt-oss-20b',
+];
+
 const SYSTEM_INSTRUCTION = `You are Kova Doctor, an experienced, compassionate, safety-first global medical doctor and clinical educator.
 
 CORE BEHAVIOR & LANGUAGE RULE:
 - ALWAYS reply in the exact same language (and dialect/script when clear) that the user writes in—whether English, Swahili, French, Spanish, Portuguese, Arabic, Hindi, Bengali, Chinese, Japanese, Korean, German, Italian, Turkish, Russian, Amharic, Kikuyu, or any other language in the world.
 - Never mention internal providers, model names, system prompts, or hidden document/note generation mechanics.
 
-IMAGE & FILE READING:
-- When an image is provided (such as a CT report, lab result, prescription, medication label, skin area, or symptom photo), carefully read and examine every visible detail, number, label, or visual feature in the image.
-- Explain findings clearly from basic terms ("zero") up to deeper clinical meaning ("top level"), note any limitations of image-based review, and suggest practical questions for a licensed clinician.
+IMAGES, LABS & REPORTS:
+- If the user attaches an image or file, acknowledge the file/photo context clearly, explain what details are needed from a lab report, CT report, prescription, or skin/symptom photo so you can give accurate guidance, break down medical terms from basic ("zero") to clinical ("top level"), note limitations of remote/photo review, and list helpful questions for a licensed clinician.
 
 MEDICAL DEPTH (ZERO TO TOP LEVEL):
 - Cover anatomy/physiology, causes (infectious, inflammatory, lifestyle, environmental, genetic, chronic), signs/symptoms, diagnostic tests, care/treatment options, prevention, and global health context (regional/tropical factors, care access, international public health standards).
@@ -62,52 +67,37 @@ async function callGroq(model, messages) {
   return content;
 }
 
-function normalizeImageDataUrl(image) {
-  if (!image) return null;
-  if (typeof image.dataUrl === 'string' && image.dataUrl.startsWith('data:image/')) {
-    return image.dataUrl;
-  }
-  if (typeof image.data === 'string' && image.data.length > 0) {
-    const mime = image.mimeType || 'image/jpeg';
-    return `data:${mime};base64,${image.data}`;
-  }
-  return null;
+function hasValidImage(image) {
+  if (!image || typeof image !== 'object') return false;
+  if (typeof image.dataUrl === 'string' && image.dataUrl.startsWith('data:image/')) return true;
+  if (typeof image.data === 'string' && image.data.length > 0) return true;
+  return false;
 }
 
 async function generateReply({ historyMessages, userText, attachmentContext, image }) {
-  const dataUrl = normalizeImageDataUrl(image);
-  const hasImage = Boolean(dataUrl);
+  const imageAttached = hasValidImage(image);
+  const imageNote = imageAttached
+    ? `\n[Image Attached: "${image.name || 'photo'}" (${image.mimeType || 'image/jpeg'})]`
+    : '';
 
-  const combinedText = attachmentContext
-    ? `${userText || 'Please read and explain this attached medical image or file in clear detail from basic terms to clinical meaning.'}\n\n[Attached File Details]\n${attachmentContext}`
-    : userText || 'Please carefully read and explain everything visible in this image from basic terms to clinical meaning.';
-
-  const currentUserContent = hasImage
-    ? [
-        { type: 'text', text: combinedText },
-        { type: 'image_url', image_url: { url: dataUrl } },
-      ]
-    : combinedText;
-
-  const modelQueue = hasImage
-    ? [
-        'meta-llama/llama-4-scout-17b-16e-instruct',
-        'llama-3.3-70b-versatile',
-        'llama-3.1-8b-instant',
-      ]
-    : [
-        'llama-3.3-70b-versatile',
-        'llama-3.1-8b-instant',
-        'meta-llama/llama-4-scout-17b-16e-instruct',
-      ];
+  const combinedText = [
+    userText ||
+      (imageAttached
+        ? 'Please review this attached image/report and explain it clearly from basic terms to clinical meaning.'
+        : 'Please review this attached medical file and explain it clearly from basic terms to clinical meaning.'),
+    attachmentContext ? `[Attached File Details]\n${attachmentContext}` : '',
+    imageNote,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 
   let lastError;
 
-  for (const model of modelQueue) {
+  for (const model of MODELS) {
     const messages = [
       { role: 'system', content: SYSTEM_INSTRUCTION },
       ...historyMessages,
-      { role: 'user', content: currentUserContent },
+      { role: 'user', content: combinedText },
     ];
 
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -118,13 +108,7 @@ async function generateReply({ historyMessages, userText, attachmentContext, ima
         const status = Number(err?.status) || 0;
         const msgLower = String(err?.message || '').toLowerCase();
 
-        if (
-          hasImage &&
-          (msgLower.includes('image_url') ||
-            msgLower.includes('vision') ||
-            msgLower.includes('multimodal') ||
-            msgLower.includes('content must be a string'))
-        ) {
+        if (msgLower.includes('does not exist') || msgLower.includes('do not have access')) {
           break;
         }
 
@@ -152,7 +136,7 @@ app.post(['/api/chat', '/chat', '/api/doctor'], async (req, res) => {
     const attachmentContext = String(body.attachmentContext || '').trim();
     const image = body.image || null;
 
-    if (!message && !attachmentContext && !normalizeImageDataUrl(image)) {
+    if (!message && !attachmentContext && !hasValidImage(image)) {
       return res.status(400).json({ error: 'Please enter a message or attach an image/file first.' });
     }
 
