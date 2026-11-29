@@ -5,23 +5,71 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kova Doctor</title>
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --bg-page: #f8fafc;
+      --surface: #ffffff;
+      --blue-dark: #1e3a8a;
+      --blue-main: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --red-main: #dc2626;
+      --red-soft: #fef2f2;
+      --red-border: #fecaca;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
+      background: var(--bg-page);
+      color: var(--text-main);
       display: flex;
       flex-direction: column;
       height: 100vh;
     }
+
     header {
+      background: var(--surface);
+      border-bottom: 3px solid var(--red-main);
       padding: 14px 18px;
-      background: #1e293b;
-      border-bottom: 1px solid #334155;
-      font-weight: 700;
-      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--blue-dark);
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--red-main);
+      box-shadow: 0 0 0 3px var(--red-soft);
+    }
+
+    .badge {
+      background: var(--blue-soft);
+      color: var(--blue-main);
+      border: 1px solid var(--blue-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
     #chat {
       flex: 1;
       overflow-y: auto;
@@ -29,88 +77,83 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      background: var(--bg-page);
     }
+
     .msg {
       max-width: 85%;
-      padding: 12px 14px;
+      padding: 12px 15px;
       border-radius: 12px;
       line-height: 1.5;
+      font-size: 15px;
       white-space: pre-wrap;
       word-wrap: break-word;
     }
+
     .user {
       align-self: flex-end;
-      background: #2563eb;
+      background: var(--blue-main);
       color: #ffffff;
+      border-bottom-right-radius: 4px;
     }
+
     .bot {
       align-self: flex-start;
-      background: #1e293b;
-      border: 1px solid #334155;
-      color: #f1f5f9;
+      background: var(--surface);
+      color: var(--text-main);
+      border: 1px solid var(--blue-border);
+      border-left: 4px solid var(--blue-main);
+      border-bottom-left-radius: 4px;
     }
+
     .error {
       align-self: flex-start;
-      background: #450a0a;
-      border: 1px solid #dc2626;
-      color: #fecaca;
+      background: var(--red-soft);
+      color: var(--red-main);
+      border: 1px solid var(--red-border);
+      border-left: 4px solid var(--red-main);
+      font-weight: 600;
     }
-    #preview-bar {
-      display: none;
-      padding: 8px 16px;
-      background: #1e293b;
-      border-top: 1px solid #334155;
-      font-size: 13px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    #preview-bar img {
-      max-height: 54px;
-      border-radius: 6px;
-    }
-    .actions-row {
-      display: flex;
-      gap: 8px;
-      padding: 8px 16px 0;
-      background: #0f172a;
-      flex-wrap: wrap;
-    }
-    .chip-btn {
-      background: #1e293b;
-      color: #e2e8f0;
-      border: 1px solid #475569;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12px;
-      cursor: pointer;
-    }
+
     form {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       padding: 12px 16px 16px;
-      background: #0f172a;
-      border-top: 1px solid #1e293b;
+      background: var(--surface);
+      border-top: 1px solid #e2e8f0;
     }
+
     input[type="text"] {
       flex: 1;
       padding: 12px 14px;
       border-radius: 10px;
-      border: 1px solid #334155;
-      background: #1e293b;
-      color: #ffffff;
+      border: 1.5px solid var(--blue-border);
+      background: #ffffff;
+      color: var(--text-main);
       font-size: 15px;
       outline: none;
     }
+
+    input[type="text"]:focus {
+      border-color: var(--blue-main);
+      box-shadow: 0 0 0 3px var(--blue-soft);
+    }
+
     button.send-btn {
-      padding: 12px 18px;
+      padding: 12px 20px;
       border-radius: 10px;
       border: none;
-      background: #16a34a;
+      background: var(--red-main);
       color: #ffffff;
-      font-weight: 600;
+      font-weight: 700;
+      font-size: 15px;
       cursor: pointer;
     }
+
+    button.send-btn:hover {
+      background: #b91c1c;
+    }
+
     button:disabled {
       opacity: 0.6;
       cursor: not-allowed;
@@ -118,28 +161,20 @@
   </style>
 </head>
 <body>
-  <header>Kova Doctor</header>
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Kova Doctor</span>
+    </div>
+    <span class="badge">Triage AI</span>
+  </header>
 
   <div id="chat">
-    <div class="msg bot">Hello! Describe your symptoms, how long they have lasted, or upload a photo of a prescription, lab report, or skin concern. How can I help you today?</div>
-  </div>
-
-  <div id="preview-bar">
-    <div style="display:flex;align-items:center;gap:10px;">
-      <img id="preview-img" alt="Selected upload" />
-      <span id="preview-name"></span>
-    </div>
-    <button type="button" class="chip-btn" id="clear-img-btn">Remove</button>
-  </div>
-
-  <div class="actions-row">
-    <input type="file" id="photo-input" accept="image/*" hidden />
-    <button type="button" class="chip-btn" id="upload-btn">Upload Photo / Lab</button>
-    <button type="button" class="chip-btn" id="voice-btn">Speak Symptoms</button>
+    <div class="msg bot">Hello! Describe your symptoms and how long they have lasted, and I will help guide you.</div>
   </div>
 
   <form id="chat-form">
-    <input id="prompt-input" type="text" placeholder="Type your symptoms or question..." autocomplete="off" />
+    <input id="prompt-input" type="text" placeholder="Describe your symptoms or health question..." autocomplete="off" />
     <button class="send-btn" id="send-btn" type="submit">Send</button>
   </form>
 
@@ -148,16 +183,8 @@
     const formEl = document.getElementById('chat-form');
     const inputEl = document.getElementById('prompt-input');
     const sendBtn = document.getElementById('send-btn');
-    const photoInput = document.getElementById('photo-input');
-    const uploadBtn = document.getElementById('upload-btn');
-    const voiceBtn = document.getElementById('voice-btn');
-    const previewBar = document.getElementById('preview-bar');
-    const previewImg = document.getElementById('preview-img');
-    const previewName = document.getElementById('preview-name');
-    const clearImgBtn = document.getElementById('clear-img-btn');
 
     const history = [];
-    let attachedImage = null;
 
     function addMessage(text, type = 'bot') {
       const div = document.createElement('div');
@@ -168,69 +195,16 @@
       return div;
     }
 
-    uploadBtn.addEventListener('click', () => photoInput.click());
-
-    photoInput.addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = String(reader.result || '');
-        const base64 = result.includes(',') ? result.split(',')[1] : '';
-        attachedImage = {
-          mimeType: file.type || 'image/jpeg',
-          data: base64,
-        };
-        previewImg.src = result;
-        previewName.textContent = file.name;
-        previewBar.style.display = 'flex';
-      };
-      reader.readAsDataURL(file);
-    });
-
-    clearImgBtn.addEventListener('click', () => {
-      attachedImage = null;
-      photoInput.value = '';
-      previewBar.style.display = 'none';
-    });
-
-    voiceBtn.addEventListener('click', () => {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        addMessage('Voice input is not supported in this browser. Please type your symptoms.', 'error');
-        return;
-      }
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'en-US';
-      recognition.onresult = (event) => {
-        const transcript = event.results[0]?.[0]?.transcript || '';
-        inputEl.value = transcript ? `${inputEl.value} ${transcript}`.trim() : inputEl.value;
-        inputEl.focus();
-      };
-      recognition.onerror = (err) => {
-        addMessage(`Voice error: ${err.error || 'Could not capture audio.'}`, 'error');
-      };
-      recognition.start();
-    });
-
     formEl.addEventListener('submit', async (e) => {
       e.preventDefault();
       const text = inputEl.value.trim();
-      if (!text && !attachedImage) return;
+      if (!text) return;
 
-      const userDisplay = attachedImage
-        ? `${text || '[Image uploaded]'}${text ? ' [with image]' : ''}`
-        : text;
-      addMessage(userDisplay, 'user');
-
-      const payloadImage = attachedImage ? { ...attachedImage } : null;
+      addMessage(text, 'user');
       inputEl.value = '';
-      attachedImage = null;
-      photoInput.value = '';
-      previewBar.style.display = 'none';
-
       sendBtn.disabled = true;
-      const thinkingEl = addMessage('Thinking...', 'bot');
+
+      const thinkingEl = addMessage('Checking...', 'bot');
 
       try {
         const res = await fetch('/api/chat', {
@@ -239,7 +213,6 @@
           body: JSON.stringify({
             message: text,
             history: history.slice(-10),
-            image: payloadImage,
           }),
         });
 
@@ -248,21 +221,21 @@
         try {
           data = JSON.parse(raw);
         } catch {
-          throw new Error(`Invalid response (${res.status}): ${raw.slice(0, 140)}`);
+          throw new Error(`Invalid response (${res.status}): ${raw.slice(0, 120)}`);
         }
 
         if (!res.ok) {
-          throw new Error(data.error || `Server returned status ${res.status}`);
+          throw new Error(data.error || `Server error (${res.status})`);
         }
 
-        const reply = data.reply || data.text || data.response || 'No response received.';
+        const reply = data.reply || data.text || 'No response received.';
         thinkingEl.textContent = reply;
 
-        history.push({ role: 'user', text: text || 'Uploaded an image for review.' });
-        history.push({ role: 'model', text: reply });
+        history.push({ role: 'user', text });
+        history.push({ role: 'assistant', text: reply });
       } catch (err) {
         thinkingEl.className = 'msg error';
-        thinkingEl.textContent = `Error: ${err.message || 'Could not reach Kova Doctor server.'}`;
+        thinkingEl.textContent = `Error: ${err.message || 'Connection issue.'}`;
       } finally {
         sendBtn.disabled = false;
         inputEl.focus();
