@@ -1,133 +1,273 @@
-const express = require('express');
-const path = require('path');
-const { GoogleGenAI } = require('@google/genai');
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kova Doctor</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      padding: 14px 18px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      font-weight: 700;
+      font-size: 18px;
+    }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .user {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .bot {
+      align-self: flex-start;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+    }
+    .error {
+      align-self: flex-start;
+      background: #450a0a;
+      border: 1px solid #dc2626;
+      color: #fecaca;
+    }
+    #preview-bar {
+      display: none;
+      padding: 8px 16px;
+      background: #1e293b;
+      border-top: 1px solid #334155;
+      font-size: 13px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    #preview-bar img {
+      max-height: 54px;
+      border-radius: 6px;
+    }
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      padding: 8px 16px 0;
+      background: #0f172a;
+      flex-wrap: wrap;
+    }
+    .chip-btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px 16px;
+      background: #0f172a;
+      border-top: 1px solid #1e293b;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 15px;
+      outline: none;
+    }
+    button.send-btn {
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: none;
+      background: #16a34a;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <header>Kova Doctor</header>
 
-const app = express();
-const PORT = process.env.PORT || 3000;
+  <div id="chat">
+    <div class="msg bot">Hello! Describe your symptoms, how long they have lasted, or upload a photo of a prescription, lab report, or skin concern. How can I help you today?</div>
+  </div>
 
-app.use(express.json({ limit: '15mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+  <div id="preview-bar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <img id="preview-img" alt="Selected upload" />
+      <span id="preview-name"></span>
+    </div>
+    <button type="button" class="chip-btn" id="clear-img-btn">Remove</button>
+  </div>
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  <div class="actions-row">
+    <input type="file" id="photo-input" accept="image/*" hidden />
+    <button type="button" class="chip-btn" id="upload-btn">Upload Photo / Lab</button>
+    <button type="button" class="chip-btn" id="voice-btn">Speak Symptoms</button>
+  </div>
 
-const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+  <form id="chat-form">
+    <input id="prompt-input" type="text" placeholder="Type your symptoms or question..." autocomplete="off" />
+    <button class="send-btn" id="send-btn" type="submit">Send</button>
+  </form>
 
-const SYSTEM_INSTRUCTION = `You are Kova Doctor, a supportive, safety-first AI health triage and medical information assistant.
-- Provide clear, structured educational health information and symptom triage guidance.
-- Ask concise clarifying questions about symptoms, duration, and severity when helpful.
-- Clearly highlight red-flag emergency symptoms (such as chest pain, severe difficulty breathing, sudden weakness/numbness, heavy bleeding, or high fever with confusion) and advise immediate emergency medical care when present.
-- Remind users briefly that you provide educational guidance and do not replace an in-person evaluation by a licensed healthcare professional.`;
+  <script>
+    const chatEl = document.getElementById('chat');
+    const formEl = document.getElementById('chat-form');
+    const inputEl = document.getElementById('prompt-input');
+    const sendBtn = document.getElementById('send-btn');
+    const photoInput = document.getElementById('photo-input');
+    const uploadBtn = document.getElementById('upload-btn');
+    const voiceBtn = document.getElementById('voice-btn');
+    const previewBar = document.getElementById('preview-bar');
+    const previewImg = document.getElementById('preview-img');
+    const previewName = document.getElementById('preview-name');
+    const clearImgBtn = document.getElementById('clear-img-btn');
 
-async function generateWithFallback(contents, systemInstruction) {
-  let lastError;
+    const history = [];
+    let attachedImage = null;
 
-  for (const model of MODELS) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    function addMessage(text, type = 'bot') {
+      const div = document.createElement('div');
+      div.className = `msg ${type}`;
+      div.textContent = text;
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return div;
+    }
+
+    uploadBtn.addEventListener('click', () => photoInput.click());
+
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const base64 = result.includes(',') ? result.split(',')[1] : '';
+        attachedImage = {
+          mimeType: file.type || 'image/jpeg',
+          data: base64,
+        };
+        previewImg.src = result;
+        previewName.textContent = file.name;
+        previewBar.style.display = 'flex';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    clearImgBtn.addEventListener('click', () => {
+      attachedImage = null;
+      photoInput.value = '';
+      previewBar.style.display = 'none';
+    });
+
+    voiceBtn.addEventListener('click', () => {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        addMessage('Voice input is not supported in this browser. Please type your symptoms.', 'error');
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.onresult = (event) => {
+        const transcript = event.results[0]?.[0]?.transcript || '';
+        inputEl.value = transcript ? `${inputEl.value} ${transcript}`.trim() : inputEl.value;
+        inputEl.focus();
+      };
+      recognition.onerror = (err) => {
+        addMessage(`Voice error: ${err.error || 'Could not capture audio.'}`, 'error');
+      };
+      recognition.start();
+    });
+
+    formEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = inputEl.value.trim();
+      if (!text && !attachedImage) return;
+
+      const userDisplay = attachedImage
+        ? `${text || '[Image uploaded]'}${text ? ' [with image]' : ''}`
+        : text;
+      addMessage(userDisplay, 'user');
+
+      const payloadImage = attachedImage ? { ...attachedImage } : null;
+      inputEl.value = '';
+      attachedImage = null;
+      photoInput.value = '';
+      previewBar.style.display = 'none';
+
+      sendBtn.disabled = true;
+      const thinkingEl = addMessage('Thinking...', 'bot');
+
       try {
-        return await ai.models.generateContent({
-          model,
-          contents,
-          config: {
-            systemInstruction: systemInstruction || SYSTEM_INSTRUCTION,
-          },
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            history: history.slice(-10),
+            image: payloadImage,
+          }),
         });
+
+        const raw = await res.text();
+        let data = {};
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          throw new Error(`Invalid response (${res.status}): ${raw.slice(0, 140)}`);
+        }
+
+        if (!res.ok) {
+          throw new Error(data.error || `Server returned status ${res.status}`);
+        }
+
+        const reply = data.reply || data.text || data.response || 'No response received.';
+        thinkingEl.textContent = reply;
+
+        history.push({ role: 'user', text: text || 'Uploaded an image for review.' });
+        history.push({ role: 'model', text: reply });
       } catch (err) {
-        lastError = err;
-        const status = err?.status || err?.code;
-        console.warn(`[${model}] Attempt ${attempt} failed (${status || 'error'}):`, err.message);
-
-        if (status === 503 || status === 429) {
-          await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
-          continue;
-        }
-        break;
+        thinkingEl.className = 'msg error';
+        thinkingEl.textContent = `Error: ${err.message || 'Could not reach Kova Doctor server.'}`;
+      } finally {
+        sendBtn.disabled = false;
+        inputEl.focus();
       }
-    }
-  }
-
-  throw lastError;
-}
-
-app.get('/health', (_req, res) => {
-  res.status(200).json({ status: 'ok' });
-});
-
-app.post(['/api/chat', '/chat', '/api/doctor'], async (req, res) => {
-  try {
-    if (!process.env.GEMINI_API_KEY) {
-      return res.status(500).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
-    }
-
-    const body = req.body || {};
-    const message = body.message || body.prompt || body.text || '';
-    const { history, image, systemPrompt } = body;
-
-    if (!message && !image) {
-      return res.status(400).json({ error: 'Please provide a message or an image.' });
-    }
-
-    const contents = [];
-
-    if (Array.isArray(history)) {
-      for (const turn of history) {
-        const turnText =
-          turn?.text ||
-          turn?.content ||
-          (Array.isArray(turn?.parts) ? turn.parts.map((p) => p?.text || '').join(' ').trim() : '');
-        if (!turn?.role || !turnText) continue;
-        const role = turn.role === 'model' || turn.role === 'assistant' ? 'model' : 'user';
-        if (contents.length > 0 && contents[contents.length - 1].role === role) {
-          contents[contents.length - 1].parts.push({ text: String(turnText) });
-        } else {
-          contents.push({ role, parts: [{ text: String(turnText) }] });
-        }
-      }
-      while (contents.length > 0 && contents[contents.length - 1].role === 'model') {
-        contents.pop();
-      }
-    }
-
-    const userParts = [];
-    if (message) {
-      userParts.push({ text: String(message) });
-    }
-    if (image && image.data && image.mimeType) {
-      userParts.push({
-        inlineData: {
-          data: image.data,
-          mimeType: image.mimeType,
-        },
-      });
-    }
-
-    if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
-      contents[contents.length - 1].parts.push(...userParts);
-    } else {
-      contents.push({ role: 'user', parts: userParts });
-    }
-
-    const response = await generateWithFallback(contents, systemPrompt);
-    const reply = response.text || 'No response generated. Please try again.';
-
-    return res.json({ reply, text: reply, response: reply });
-  } catch (error) {
-    console.error('Kova Doctor API Error:', error);
-    const status = Number(error?.status || error?.code) || 500;
-    const message =
-      status === 503
-        ? 'AI servers are temporarily busy. Please try again in a few seconds.'
-        : status === 429
-        ? 'Rate limit reached. Please wait a moment and try again.'
-        : error?.message || 'Unexpected server error.';
-
-    return res.status(status >= 400 && status < 600 ? status : 500).json({ error: message });
-  }
-});
-
-app.use((_req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Kova Doctor running on port ${PORT}`);
-});
+    });
+  </script>
+</body>
+</html>
