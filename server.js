@@ -72,7 +72,7 @@ app.post("/api/doctor", async (req, res) => {
     contents.push({ role: "user", parts: userParts });
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.8-flash",
       contents,
       config: {
         systemInstruction: `${DOCTOR_SYSTEM_PROMPT}\n${modeInstruction}\n${langInstruction}`,
