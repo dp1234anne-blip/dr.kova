@@ -1,0 +1,16 @@
+{
+  "name": "kova-doctor",
+  "version": "1.0.0",
+  "description": "Kova Doctor - AI Medical Triage & Health Assistant",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
