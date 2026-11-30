@@ -918,7 +918,7 @@
       const thinkingEl = addMessage('🩺 Reviewing...', 'bot');
 
       try {
-        const res = await fetch('/api/chat', {
+        const res = await fetch('https://dr-kova.onrender.com/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

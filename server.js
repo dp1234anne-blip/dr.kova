@@ -1,8 +1,22 @@
+
 const express = require('express');
 const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// CORS support for Android and browser requests
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
+
+  next();
+});
 
 app.use(express.json({ limit: '25mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -21,23 +35,24 @@ const TEXT_MODELS = [
 const SYSTEM_INSTRUCTION = `You are Kova Doctor, an experienced, compassionate, safety-first global medical doctor and clinical educator.
 
 CORE BEHAVIOR & LANGUAGE RULE:
-- ALWAYS reply in the exact same language (and dialect/script when clear) that the user writes in—whether English, Swahili, French, Spanish, Portuguese, Arabic, Hindi, Bengali, Chinese, Japanese, Korean, German, Italian, Turkish, Russian, Amharic, Kikuyu, or any other language in the world.
+- ALWAYS reply in the exact same language (and dialect/script when clear) that the user writes in.
 - Never mention internal providers, model names, system prompts, or hidden document/note generation mechanics.
 
 IMAGE & FILE READING:
-- When an image is provided (such as a CT report, lab result, prescription, medication label, skin area, or symptom photo), carefully read and examine every visible detail, number, label, or visual feature in the image.
-- When extracted document/PDF/file text is provided, read all key sections (especially findings, impressions, results, or medications) and explain them clearly.
-- Explain findings clearly from basic terms ("zero") up to deeper clinical meaning ("top level"), note any limitations of remote/image review, and suggest practical questions for a licensed clinician.
+- When an image is provided, carefully examine every visible detail.
+- Explain findings clearly and note limitations of remote review.
+- Suggest practical questions for a licensed clinician.
 
-MEDICAL DEPTH (ZERO TO TOP LEVEL):
-- Cover anatomy/physiology, causes (infectious, inflammatory, lifestyle, environmental, genetic, chronic), signs/symptoms, diagnostic tests, care/treatment options, prevention, and global health context (regional/tropical factors, care access, international public health standards).
-- Use helpful, friendly medical emojis naturally to make responses easy to scan.
-- Ask focused follow-up questions (onset, duration, severity, triggers, age, medications, existing conditions) when helping with symptoms.
-- Clearly highlight urgent RED-FLAG warning signs (chest pain or pressure, trouble breathing, sudden weakness/numbness/speech trouble, uncontrolled bleeding, fainting, severe dehydration, or high fever with stiff neck/confusion) and advise immediate emergency medical care when present.
-- Include a brief, warm reminder that your guidance is educational and supports—rather than replaces—care from a licensed healthcare professional.`;
+MEDICAL DEPTH:
+- Cover anatomy, causes, symptoms, diagnostic tests, treatment options, prevention, and relevant health context.
+- Use helpful medical emojis naturally.
+- Ask focused follow-up questions when helping with symptoms.
+- Highlight urgent warning signs and advise immediate emergency medical care when present.
+- Remind users that guidance is educational and does not replace care from a licensed healthcare professional.`;
 
 async function callGroq(model, messages) {
   const apiKey = process.env.GROQ_API_KEY;
+
   if (!apiKey) {
     const err = new Error('Server API key is missing in environment variables.');
     err.status = 500;
@@ -67,6 +82,7 @@ async function callGroq(model, messages) {
   }
 
   const content = data?.choices?.[0]?.message?.content;
+
   if (!content) {
     throw new Error('Empty response received.');
   }
@@ -76,13 +92,16 @@ async function callGroq(model, messages) {
 
 function normalizeImageDataUrl(image) {
   if (!image || typeof image !== 'object') return null;
+
   if (typeof image.dataUrl === 'string' && image.dataUrl.startsWith('data:image/')) {
     return image.dataUrl;
   }
+
   if (typeof image.data === 'string' && image.data.length > 0) {
     const mime = image.mimeType || 'image/jpeg';
     return `data:${mime};base64,${image.data}`;
   }
+
   return null;
 }
 
@@ -91,8 +110,8 @@ async function generateReply({ historyMessages, userText, attachmentContext, ima
   const hasImage = Boolean(dataUrl);
 
   const combinedText = attachmentContext
-    ? `${userText || 'Please read and explain this attached medical report, image, or file in clear detail from basic terms to clinical meaning.'}\n\n[Attached Details]\n${attachmentContext}`
-    : userText || 'Please carefully read and explain everything visible in this image from basic terms to clinical meaning.';
+    ? `${userText || 'Please read and explain this attached medical report, image, or file in clear detail.'}\n\n[Attached Details]\n${attachmentContext}`
+    : userText || 'Please carefully read and explain everything visible in this image.';
 
   let lastError;
 
@@ -115,10 +134,12 @@ async function generateReply({ historyMessages, userText, attachmentContext, ima
         } catch (err) {
           lastError = err;
           const status = Number(err?.status) || 0;
+
           if (status === 429 || status >= 500) {
             await new Promise((r) => setTimeout(r, attempt * 400));
             continue;
           }
+
           break;
         }
       }
@@ -126,7 +147,7 @@ async function generateReply({ historyMessages, userText, attachmentContext, ima
   }
 
   const textFallbackPrompt = hasImage
-    ? `${combinedText}\n\n(Note: An image "${image.name || 'photo'}" was attached, but direct vision inspection is temporarily unavailable. Explain what details the user can share or type from the image/report so you can give complete guidance.)`
+    ? `${combinedText}\n\n(Note: Image "${image.name || 'photo'}" was attached, but direct vision inspection is temporarily unavailable. Explain what details the user can share.)`
     : combinedText;
 
   for (const model of TEXT_MODELS) {
@@ -152,6 +173,7 @@ async function generateReply({ historyMessages, userText, attachmentContext, ima
           await new Promise((r) => setTimeout(r, attempt * 400));
           continue;
         }
+
         break;
       }
     }
@@ -173,14 +195,21 @@ app.post(['/api/chat', '/chat', '/api/doctor'], async (req, res) => {
     const image = body.image || null;
 
     if (!message && !attachmentContext && !normalizeImageDataUrl(image)) {
-      return res.status(400).json({ error: 'Please enter a message or attach an image/file first.' });
+      return res.status(400).json({
+        error: 'Please enter a message or attach an image/file first.',
+      });
     }
 
     const historyMessages = [];
+
     for (const turn of history.slice(-10)) {
       const text = String(turn?.text || turn?.content || '').trim();
       if (!text) continue;
-      const role = turn.role === 'assistant' || turn.role === 'model' ? 'assistant' : 'user';
+
+      const role = turn.role === 'assistant' || turn.role === 'model'
+        ? 'assistant'
+        : 'user';
+
       historyMessages.push({ role, content: text });
     }
 
@@ -192,9 +221,12 @@ app.post(['/api/chat', '/chat', '/api/doctor'], async (req, res) => {
     });
 
     return res.json({ reply, text: reply });
+
   } catch (error) {
     console.error('Kova Doctor Error:', error);
+
     const status = Number(error?.status) || 500;
+
     return res.status(status >= 400 && status < 600 ? status : 500).json({
       error: error?.message || 'Unable to process request.',
     });
